@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tank Transfer Calculator</title>
+  <title>Ultimate Dispatch</title>
   <style>
     *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
     :root {
@@ -341,6 +341,26 @@
     .sf.btn2 { display:flex; gap:8px; }
     .sf.btn2 .sbtn { margin-top:6px; flex:1; min-width:0; }
     .trk-gap { padding:5px 12px 5px 26px; font-size:13px; color:var(--accent); font-weight:800; }
+
+    /* LOAD vs UNLOAD sections: clearly different colours, big headers, quiet buttons */
+    .stopbar { display:flex; align-items:center; gap:8px; width:100%; margin:14px 0 0; padding:12px 14px; min-height:54px; text-align:left; font:inherit; font-size:15px; font-weight:900; letter-spacing:1px; text-transform:uppercase; border:0; border-top:2px solid; border-bottom:2px solid; cursor:pointer; }
+    .stopbar.pu { background:rgba(80,150,255,0.22); color:var(--blue); border-color:var(--blue); }
+    .stopbar.dr { background:rgba(0,200,120,0.20); color:var(--green); border-color:var(--green); }
+    .stopbar .sb-t { flex:none; } .stopbar .sb-s { flex:1; min-width:0; font-size:12px; font-weight:700; letter-spacing:0; text-transform:none; color:var(--text); opacity:.85; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .stopbar .sb-a { flex:none; font-size:18px; }
+    .stopbar.static { cursor:default; } .stopbar.static .sb-a { display:none; }
+    .stopbody { padding-bottom:12px; border-left:5px solid transparent; }
+    .stopbody.pu { border-left-color:var(--blue); background:rgba(80,150,255,0.05); }
+    .stopbody.dr { border-left-color:var(--green); background:rgba(0,200,120,0.05); }
+    #tab-shift .sbtn { border-color:var(--border); background:rgba(255,255,255,0.06); color:var(--text); font-weight:700; }
+    #tab-shift .sbtn:active { background:rgba(255,255,255,0.18); }
+    /* Timeline time buttons */
+    .trk-t { flex:none; min-width:138px; min-height:44px; padding:8px 12px; font:inherit; font-size:16px; font-weight:800; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:var(--text); cursor:pointer; }
+    .trk-t.empty { color:var(--accent); border-color:var(--accent); background:rgba(240,165,0,0.10); font-weight:700; }
+    input.trk-t { width:138px; }
+    #tab-track .sf { padding:8px 12px 0; }
+    #tab-track .sf .fl { display:block; margin-bottom:4px; font-size:11px; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); font-weight:700; }
+    #tab-track .sf .loc-input, #tab-track .sf .oin { display:block; width:100%; min-width:0; box-sizing:border-box; min-height:46px; padding:8px 10px; font-size:17px; }
+    #tab-track .stopbody .trk-line { border-top:0; }
   </style>
 </head>
 <body>
@@ -370,7 +390,7 @@
 
 <div class="header">
   <div class="eyebrow">Field Operations</div>
-  <h1>Tank Transfer Calc</h1>
+  <h1>Ultimate Dispatch</h1>
 </div>
 
 <!-- TAB BAR -->
@@ -597,10 +617,6 @@
 
 </div><!-- end .sheet -->
 <button class="reset-btn" onclick="resetAll()">↺ Reset Everything</button>
-<div style="margin-top:10px;width:100%;display:flex;">
-  <a href="https://venomknights.github.io/tank-calc" style="flex:1;display:block;padding:11px;border-radius:10px;background:transparent;border:1px solid rgba(122,179,240,0.3);color:var(--blue);font-size:11px;font-weight:700;text-align:center;text-decoration:none;letter-spacing:1px;text-transform:uppercase;">🔄 Check for Updates</a>
-</div>
-<div style="margin-top:6px;font-size:10px;color:var(--muted);text-align:center;">venomknights.github.io/tank-calc</div>
 </div>
 
 <!-- ═══════════════════════════════ -->
@@ -799,10 +815,8 @@
   </div>
 
   <button class="block-btn" style="margin-top:12px;" onclick="shSaveImage()">🖼 Save Image Report</button>
-  <div class="btn-pair">
-    <button class="block-btn green" onclick="shLogDay()">✔ Log Day</button>
-    <button class="block-btn green" onclick="shPrint()">🖨 Print</button>
-  </div>
+  <button class="block-btn green" style="margin-top:8px;" onclick="shLogDay()">✔ Log Day</button>
+  <button class="block-btn" style="margin-top:8px;border-color:var(--red);color:var(--red);" onclick="shClear()">🗑 Clear shift</button>
 </div>
 
 <!-- ═══════════════════════════════ -->
@@ -811,10 +825,7 @@
 <div class="tab-panel" id="tab-track">
   <div class="sheet">
     <div class="sec-head blue">Timeline <span id="trkDate" style="font-size:10px;font-weight:600;letter-spacing:0;color:var(--muted);flex:1;text-align:right;"></span></div>
-    <div class="sf" style="padding-top:10px;"><button class="sbtn big" id="trkNext" onclick="trkNextRun()"></button></div>
-    <div class="sf btn2"><button class="sbtn big" onclick="trkYard('yardIn')">Arrived at yard</button><button class="sbtn big" onclick="trkYard('yardOut')">Left yard</button></div>
-    <div style="height:8px"></div>
-    <div id="trkList"></div>
+    <div id="trkBody"></div>
   </div>
 
   <button class="block-btn" style="margin-top:12px;" onclick="trkImage()">🖼 Save Image Report</button>
@@ -1056,7 +1067,7 @@
   <div class="settings-card" style="margin-top:4px;">
     <div class="sec-head" style="color:var(--dim);">About</div>
     <div style="padding:12px;font-size:11px;color:var(--muted);line-height:1.6;">
-      Tank Transfer Calculator<br>
+      Ultimate Dispatch<br>
       venomknights.github.io/tank-calc<br><br>
       Locations marked <strong style="color:var(--accent);">Company</strong> are visible to all users.<br>
       Locations marked <strong style="color:var(--blue);">Mine</strong> are saved on this device only.
@@ -1768,7 +1779,9 @@
   const KM_PER_MI=1.609344;
 
   function tcEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-  function tcNum(s){const n=parseFloat(s);return isFinite(n)?n:null;}
+  function tcNum(s){const n=parseFloat(String(s===null||s===undefined?'':s).replace(/[,\s]/g,''));return isFinite(n)?n:null;}
+  // odometer fields use the normal (text) keyboard so the keyboard's mic can dictate; tidy what was typed/spoken on blur
+  function tcCleanNum(el){const was=el.value;const n=tcNum(el.value);if(n!==null&&n>=0)el.value=String(n);else if(String(el.value).trim()!=='')el.value='';if(el.value!==was)el.dispatchEvent(new Event('input',{bubbles:true}));}
   function tcPad(n){return String(n).padStart(2,'0');}
   function tcToday(){const d=new Date();return d.getFullYear()+'-'+tcPad(d.getMonth()+1)+'-'+tcPad(d.getDate());}
   function tcLoad(key,makeDefault){
@@ -1844,7 +1857,7 @@
     const l=miles.lines[i]||{id:0,state:'',odo:null};
     const has=!!miles.lines[i];
     return `<div class="mrow" id="mr${i}">
-      <input type="number" inputmode="decimal" step="any" min="0" class="oin mo" id="mO${i}" placeholder="Odometer" value="${l.odo===null?'':tcEsc(String(l.odo))}" oninput="milesRowInput(${i},'odo',this)" onkeydown="milesKey(event,${i},'odo')">
+      <input type="text" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" onchange="tcCleanNum(this)" class="oin mo" id="mO${i}" placeholder="Odometer" value="${l.odo===null?'':tcEsc(String(l.odo))}" oninput="milesRowInput(${i},'odo',this)" onkeydown="milesKey(event,${i},'odo')">
       <input type="text" class="tin ms" id="mS${i}" maxlength="2" placeholder="ST" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" value="${tcEsc(l.state)}" oninput="milesRowInput(${i},'state',this)" onkeydown="milesKey(event,${i},'state')">
       <span class="mdelta" id="mD${i}"></span>
       ${has?`<button class="del-btn" onclick="deleteMiles(${i})">✕</button>`:'<span></span>'}
@@ -2019,7 +2032,7 @@
     return `<div class="tg tg-row">${nameCtl}
       <input type="time" class="tin" id="stA${i}" value="${tcEsc(s.arr)}" aria-label="Arrive" oninput="tripField(${i},'arr',this.value)">
       <input type="time" class="tin" id="stD${i}" value="${tcEsc(s.dep)}" aria-label="Depart" oninput="tripField(${i},'dep',this.value)">
-      <input type="number" inputmode="decimal" step="any" min="0" class="oin" id="stO${i}" value="${tcEsc(s.odo)}" placeholder="odo" aria-label="Odometer" oninput="tripField(${i},'odo',this.value)">
+      <input type="text" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" onchange="tcCleanNum(this)" class="oin" id="stO${i}" value="${tcEsc(s.odo)}" placeholder="odo" aria-label="Odometer" oninput="tripField(${i},'odo',this.value)">
       <button class="now-btn" onclick="tripStamp(${i})">Now</button>
     </div>`;
   }
@@ -2525,6 +2538,7 @@
   const LS_SHIFT='tc_shift_v1', LS_SHMETA='tc_shmeta_v1';
   const SH_FIELDS=[['ad','Arrival & departure times'],['pump','Pump start / stop times'],['lvl','Tank levels'],['wo','Work order #']];
   let shSel=null;   // the load being viewed (view only, not saved)
+  const shUiOpen={},shLastDep={};   // which stop section is open (view only): by default LOAD until the truck leaves the pickup, then UNLOAD
   function shBlankStop(){return {note:'',name:'',arr:'',dep:'',odo:'',fs:'',fe:'',bbl:'',wo:'',wt:'',lsF:'',lsI:'',leF:'',leI:''};}
   function shDefault(){return {v:2,unit:miles.unit,tz:'',date:tcToday(),tStart:'',tEnd:'',yardOut:'',yardIn:'',sites:[],nextSite:1,nextId:1,items:[]};}
   let shift=tcLoad(LS_SHIFT,shDefault);
@@ -2750,20 +2764,39 @@
     const st=x[which],n=which==='pu'?'p':'d',id=x.id,pu=which==='pu';
     const T=(f,cls)=>{const c=shStampCfg[f];return `<div class="sf ${cls}"><label class="fl" for="sh${n}${c[3]}${id}">${c[0]}</label><input type="time" class="tin" id="sh${n}${c[3]}${id}" value="${tcEsc(st[f])}" aria-label="${c[1]}" oninput="shStop(${id},'${which}','${f}',this.value)"><button class="sbtn" onclick="shStampOne(${id},'${which}','${f}')">${c[2].replace('pump',pu?'loading pump':'unloading pump')}</button></div>`;};
     const lv=(k,lab)=>`<div class="sf f-lvl"><div class="fl">${lab}</div><div class="sf-pair"><input type="text" inputmode="decimal" class="tin" maxlength="5" placeholder="ft" value="${tcEsc(st[k+'F'])}" aria-label="Level ${k==='ls'?'start':'end'} feet" oninput="shStop(${id},'pu','${k}F',this.value)"><span class="lv">ft</span><input type="text" inputmode="decimal" class="tin" maxlength="5" placeholder="in" value="${tcEsc(st[k+'I'])}" aria-label="Level ${k==='ls'?'start':'end'} inches" oninput="shStop(${id},'pu','${k}I',this.value)"><span class="lv">in</span></div></div>`;
-    return `<div class="stophead">${title}</div>
+    return `<button class="stopbar ${pu?'pu':'dr'}" id="shSH${n}${id}" onclick="shStopToggle(${id},'${which}')" aria-label="${pu?'Load (pickup)':'Unload (drop-off)'} section"><span class="sb-t">${pu?'⬆ LOAD — Pickup':'⬇ UNLOAD — Drop-off'}</span><span class="sb-s" id="shSS${n}${id}"></span><span class="sb-a">▾</span></button>
+    <div class="stopbody ${pu?'pu':'dr'}" id="shSB${n}${id}">
     <div class="sf"><label class="fl">${title} name</label><input class="loc-input" type="text" maxlength="60" list="shLocList" autocomplete="off" placeholder="Location name" value="${tcEsc(st.name)}" oninput="shStop(${id},'${which}','name',this.value)"></div>
     <div class="locrow" id="shLR${id}${which}">${shLocRowHtml(id,which)}</div>
     ${T('arr','f-ad')}
-    <div class="sf"><label class="fl" for="sh${n}O${id}">Odometer (${shift.unit})</label><input type="number" inputmode="decimal" step="any" min="0" class="oin" id="sh${n}O${id}" placeholder="odometer" value="${tcEsc(st.odo)}" aria-label="Odometer" oninput="shStop(${id},'${which}','odo',this.value)"></div>
+    <div class="sf"><label class="fl" for="sh${n}O${id}">Odometer (${shift.unit})</label><input type="text" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" onchange="tcCleanNum(this)" class="oin" id="sh${n}O${id}" placeholder="odometer" value="${tcEsc(st.odo)}" aria-label="Odometer" oninput="shStop(${id},'${which}','odo',this.value)"></div>
     ${pu?lv('ls','Tank level — start'):''}
     ${T('fs','f-pump')}${T('fe','f-pump')}
     <div class="sflow f-pump" id="shF${n}${id}"></div>
     ${pu?lv('le','Tank level — end'):''}
     ${pu?`<div class="sf"><label class="fl">BBL loaded</label><input type="number" inputmode="decimal" step="any" min="0" class="oin" placeholder="BBL" value="${tcEsc(st.bbl)}" aria-label="BBL" oninput="shStop(${id},'pu','bbl',this.value)"></div>`:''}
     ${T('dep','f-ad')}
-    ${pu?'':`<div class="sf"><button class="sbtn ghost" id="shNB${id}" onclick="shToggleNote(${id})">📝 Add a note (short unload, etc.)</button></div><div class="sf" id="shNR${id}" style="display:${st.note?'block':'none'}"><label class="fl">Drop-off note</label><input type="text" class="loc-input" maxlength="120" placeholder="e.g. short unload, 40 BBL left on truck" value="${tcEsc(st.note)}" aria-label="Drop-off note" oninput="shStop(${id},'dr','note',this.value)"></div>`}`;
+    ${pu?'':`<div class="sf"><button class="sbtn ghost" id="shNB${id}" onclick="shToggleNote(${id})">📝 Add a note (short unload, etc.)</button></div><div class="sf" id="shNR${id}" style="display:${st.note?'block':'none'}"><label class="fl">Drop-off note</label><input type="text" class="loc-input" maxlength="120" placeholder="e.g. short unload, 40 BBL left on truck" value="${tcEsc(st.note)}" aria-label="Drop-off note" oninput="shStop(${id},'dr','note',this.value)"></div>`}
+    </div>`;
   }
   // set one time field to "now" (asks first if it already has a time)
+  const shStopOpen=(x,w)=>{const k=x.id+w;return k in shUiOpen?shUiOpen[k]:(w==='pu'?!x.pu.dep:!!x.pu.dep);};
+  function shStopApply(x){
+    ['pu','dr'].forEach(w=>{
+      const n=w==='pu'?'p':'d',b=document.getElementById('shSB'+n+x.id),h=document.getElementById('shSH'+n+x.id),o=shStopOpen(x,w);
+      if(b)b.style.display=o?'':'none';if(h){h.classList.toggle('open',o);const a=h.querySelector('.sb-a');if(a)a.textContent=o?'▾':'▸';}
+    });
+  }
+  function shStopToggle(id,which){const x=shFind(id);if(!x)return;shUiOpen[id+which]=!shStopOpen(x,which);shStopApply(x);}
+  // when the truck leaves the pickup, the LOAD section folds away and UNLOAD opens (and the other way if the time is cleared)
+  function shStopAuto(x,quiet){
+    const has=!!x.pu.dep;
+    if(shLastDep[x.id]===undefined){shLastDep[x.id]=has;shStopApply(x);return;}
+    if(shLastDep[x.id]!==has){
+      shLastDep[x.id]=has;delete shUiOpen[x.id+'pu'];delete shUiOpen[x.id+'dr'];shStopApply(x);
+      if(!quiet&&has){const e=document.getElementById('shSHd'+x.id);if(e&&e.scrollIntoView)setTimeout(()=>e.scrollIntoView({block:'start',behavior:'smooth'}),50);}
+    }else shStopApply(x);
+  }
   function shStampOne(id,which,f){
     const x=shFind(id);if(!x)return;const st=x[which],n=which==='pu'?'p':'d';
     if(st[f]&&!confirm('Replace '+st[f]+' with the current time?'))return;
@@ -2819,7 +2852,12 @@
         jd.classList.toggle('bad',!!(j&&(j.bad||j.noStart)));
         jd.textContent=!j?'':(j.bad?'⚠ check odo':(j.noStart?'set IFTA start':tcFmt(j.d)+' '+u+((T0.fuel&&T0.fuel.per[x.id]!==undefined)?' · ⛽'+shMoney(T0.fuel.per[x.id]):'')));
       }
-      ['pu','dr'].forEach(w=>{const e=document.getElementById('shF'+(w==='pu'?'p':'d')+x.id);if(e)e.innerHTML=shFlowText(x[w],x.pu.bbl);});
+      ['pu','dr'].forEach(w=>{
+        const n=w==='pu'?'p':'d',e=document.getElementById('shF'+n+x.id);if(e)e.innerHTML=shFlowText(x[w],x.pu.bbl);
+        const ss=document.getElementById('shSS'+n+x.id),st=x[w];
+        if(ss)ss.textContent=[st.name,(st.arr?tripFmt12(st.arr):'')+(st.dep?' → '+tripFmt12(st.dep):'')].filter(Boolean).join(' · ')+(st.dep?'  ✔':'');
+      });
+      shStopAuto(x);
     });
     document.getElementById('shHours').textContent=shHoursText()||'—';shStripUpdate();
     const T=shTotals(),sum=document.getElementById('shSum');
@@ -3119,8 +3157,7 @@
   // arrive/depart fields. Only the "left yard" time and extra sites (shop, fuel, wash…) live here, inside the shift
   // data (shift.yardOut, shift.sites), so Log Day / Clear handle them with the rest of the day.
   // ════════════════════════════════════════════════════════
-  let trkLastUndo=null;   // in-memory only
-  const trkDiff=(a,b)=>{if(!a||!b)return null;const x=a.split(':').map(Number),y=b.split(':').map(Number);return (((y[0]*60+y[1])-(x[0]*60+x[1]))%1440+1440)%1440;};
+    const trkDiff=(a,b)=>{if(!a||!b)return null;const x=a.split(':').map(Number),y=b.split(':').map(Number);return (((y[0]*60+y[1])-(x[0]*60+x[1]))%1440+1440)%1440;};
   const trkMin=t=>{const x=t.split(':').map(Number);return x[0]*60+x[1];};
   const trkT12=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return ((h+11)%12+1)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM');};
   // every stop of the day (load pickups/drop-offs + extra sites) in the order they happened
@@ -3138,66 +3175,58 @@
     return base.sort((a,b)=>a.k-b.k||a.i-b.i);
   }
   const trkName=s=>(s.obj.name||'').trim()||s.def;
-  // the site button: arrive at the next stop, or leave the one you are at
-  function trkNext(){
-    const st=trkStops(),open=st.find(s=>s.obj.arr&&!s.obj.dep);
-    if(open)return {label:'Left '+trkName(open),run:()=>trkSet(open.obj,'dep')};
-    const pend=st.find(s=>!s.obj.arr);
-    if(pend)return {label:'Arrived '+trkName(pend),run:()=>trkSet(pend.obj,'arr')};
-    return {label:'Arrived at a new site',run:()=>trkAddSite()};
-  }
-  function trkYard(f){
-    if(shift[f]&&!confirm((f==='yardIn'?'Arrived at yard':'Left yard')+' is already stamped '+trkT12(shift[f])+'. Replace with now?'))return;
-    trkSet(shift,f);
-  }
-  // set a time field to "now", remembering the old value so it can be undone
-  function trkSet(obj,f,toPay){
-    const prev=obj[f]||'';obj[f]=shNowHHMM();
-    trkLastUndo={obj,f,prev};shSave();trkAfter(toPay);
-  }
-  function trkAfter(toPay){shRenderKeep();if(toPay&&typeof shToPay==='function')shToPay();trkRender();}
-  function trkNextRun(){const n=trkNext();n.run();}
   function trkAddSite(){
     if(!Array.isArray(shift.sites))shift.sites=[];
     const s={id:shift.nextSite||1,name:'',arr:shNowHHMM(),dep:''};shift.nextSite=s.id+1;shift.sites.push(s);
-    trkLastUndo={site:s};shSave();trkRender();
+    shSave();trkRender();
   }
   function trkDelSite(id){
-    if(!confirm('Delete this site from the timeline?'))return;
     shift.sites=(shift.sites||[]).filter(s=>s.id!==id);shSave();trkRender();
   }
-  function trkUndo(){
-    const u=trkLastUndo;if(!u){tcToast('Nothing to undo');return;}
-    if(u.site)shift.sites=(shift.sites||[]).filter(s=>s!==u.site);else u.obj[u.f]=u.prev;
-    trkLastUndo=null;shSave();trkAfter(u.f==='tStart'||u.f==='tEnd');
-  }
-  // edit from the list (times and site names)
+  // set a time (stamp or edit) on the day, a stop, or an extra site; keeps Pay in step for on/off duty
   function trkEdit(kind,id,f,v){
     if(kind==='shift')shift[f]=v;
     else if(kind==='site'){const s=(shift.sites||[]).find(x=>x.id===id);if(!s)return;s[f]=v;}
     else{const x=shFind(id[0]);if(!x)return;x[id[1]][f]=v;}
     shSave();
-    if(kind==='shift'&&(f==='tStart'||f==='tEnd'))shToPay();
-    shRenderKeep();trkRender();
+    if(kind==='shift'&&(f==='tStart'||f==='tEnd')&&typeof shToPay==='function')shToPay();
+    if(typeof shRender==='function')shRender();
+    trkRender();
   }
-  // refresh the Shift/On Duty tabs' fields without losing which load is shown
-  function shRenderKeep(){if(typeof shRender==='function')shRender();}
-  function trkHeader(){
-    const n=trkNext(),b=document.getElementById('trkNext');if(b){b.textContent=n.label;}
-    const d=document.getElementById('trkDate');if(d)d.textContent=shift.date||'';
-    
+  // a time field is a button: tap an empty one to stamp "now"; tap one that has a time to edit it
+  function trkTap(btn,kind,id,f){
+    const cur=btn.dataset.v||'';
+    if(!cur){trkEdit(kind,id,f,shNowHHMM());return;}
+    const inp=document.createElement('input');inp.type='time';inp.className='tin trk-t';inp.value=cur;inp.setAttribute('aria-label',btn.getAttribute('aria-label')||'time');
+    inp.onchange=()=>trkEdit(kind,id,f,inp.value);
+    btn.replaceWith(inp);inp.focus();try{if(inp.showPicker)inp.showPicker();}catch(e){}
   }
-  function trkGap(label,mins){return mins===null||mins===undefined?'':`<div class="trk-gap">↓ ${label} ${shDur(mins)||'0 min'}</div>`;}
-  function trkLine(icon,label,kind,id,f,val,cls){
+  function trkTimeField(label,val,kind,id,f){
     const idArg=Array.isArray(id)?`[${id[0]},'${id[1]}']`:(id===null?'null':id);
-    return `<div class="trk-line ${cls||''}"><span class="trk-lbl">${icon} ${tcEsc(label)}</span><input type="time" class="tin" value="${tcEsc(val||'')}" aria-label="${tcEsc(label)}" onchange="trkEdit('${kind}',${idArg},'${f}',this.value)"></div>`;
+    return `<div class="trk-line"><span class="trk-lbl">${label}</span><button class="trk-t${val?'':' empty'}" data-v="${tcEsc(val||'')}" aria-label="${tcEsc(label)}" onclick="trkTap(this,'${kind}',${idArg},'${f}')">${val?trkT12(val):'Tap to set'}</button></div>`;
+  }
+  const trkGap=(label,mins)=>mins===null||mins===undefined?'':`<div class="trk-gap">↓ ${label} ${shDur(mins)||'0 min'}</div>`;
+  function trkSelect(id){shSel=id;shRender();trkRender();}
+  function trkAddLoad(){shAddLoad();trkRender();}
+  function trkDelLoad(id){shDelItem(id);trkRender();}
+  // one stop (pickup or drop-off) of a load
+  function trkStopHtml(x,which){
+    const st=x[which],pu=which==='pu',id=x.id,n=pu?'p':'d';
+    return `<div class="stopbar ${pu?'pu':'dr'} static">${pu?'⬆ LOAD — Pickup':'⬇ UNLOAD — Drop-off'}</div>
+    <div class="stopbody ${pu?'pu':'dr'}">
+      <div class="sf"><label class="fl">Location name</label><input class="loc-input" type="text" maxlength="60" list="shLocList" autocomplete="off" placeholder="Location name" value="${tcEsc(st.name)}" aria-label="${pu?'Pickup':'Drop-off'} location name" oninput="shStop(${id},'${which}','name',this.value)"></div>
+      ${trkTimeField('Arrived',st.arr,'stop',[id,which],'arr')}
+      <div class="sf"><label class="fl">Odometer (${shift.unit})</label><input type="text" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" class="oin" placeholder="odometer" value="${tcEsc(st.odo)}" aria-label="Odometer at ${pu?'pickup':'drop-off'}" onchange="tcCleanNum(this)" oninput="shStop(${id},'${which}','odo',this.value)"></div>
+      ${trkTimeField('Left',st.dep,'stop',[id,which],'dep')}
+      ${trkGap('on site',(st.arr&&st.dep)?trkDiff(st.arr,st.dep):null)}
+    </div>`;
   }
   // the day as one ordered list of stamps and the gaps between them (screen, text and image reports all use this)
   function trkModel(){
     const st=trkStops(),rows=[];let lastLeave=shift.yardOut||'';
     const line=(icon,label,time,edit)=>rows.push({t:'line',icon,label,time:time||'',edit});
     const gap=(label,m)=>{if(m!==null&&m!==undefined)rows.push({t:'gap',label,mins:m});};
-    line('🟢','On duty (at yard)',shift.tStart,{kind:'shift',id:null,f:'tStart'});
+    line('🟢','Arrived at yard (on duty)',shift.tStart,{kind:'shift',id:null,f:'tStart'});
     gap('at yard',(shift.tStart&&shift.yardOut)?trkDiff(shift.tStart,shift.yardOut):null);
     line('🚚','Left yard',shift.yardOut,{kind:'shift',id:null,f:'yardOut'});
     st.forEach(s=>{
@@ -3215,14 +3244,35 @@
     line('🔴','Off duty',shift.tEnd,{kind:'shift',id:null,f:'tEnd'});
     return rows;
   }
+  function trkHeader(){const d=document.getElementById('trkDate');if(d)d.textContent=shift.date||'';}
   function trkRender(){
-    const el=document.getElementById('trkList');if(!el)return;
+    const el=document.getElementById('trkBody');if(!el)return;
+    if(!shift.items.some(x=>x.id===shSel))shSel=shift.items.length?shift.items[shift.items.length-1].id:null;
+    const x=shift.items.find(i=>i.id===shSel),at=x?shift.items.indexOf(x):-1;
     let h='';
-    trkModel().forEach(r=>{
-      if(r.t==='gap')h+=trkGap(r.label,r.mins);
-      else if(r.t==='site')h+=`<div class="trk-site"><input class="loc-input" type="text" maxlength="60" list="shLocList" autocomplete="off" placeholder="Site name" value="${tcEsc(r.site.name)}" aria-label="Site name" oninput="trkEdit('site',${r.site.id},'name',this.value)"><button class="del-btn" onclick="trkDelSite(${r.site.id})" aria-label="Delete site">✕</button></div>`;
-      else h+=trkLine(r.icon,r.label,r.edit.kind,r.edit.id,r.edit.f,r.time,/yard|duty/i.test(r.label)?'yard':'site');
-    });
+    h+=trkTimeField('Arrived at yard',shift.tStart,'shift',null,'tStart');
+    h+=trkGap('at yard',(shift.tStart&&shift.yardOut)?trkDiff(shift.tStart,shift.yardOut):null);
+    h+=trkTimeField('Left yard',shift.yardOut,'shift',null,'yardOut');
+    h+=`<div class="pipbar" style="margin-top:8px">${shift.items.length?`<div class="pips">${shift.items.map((i,k)=>`<button class="pip${i.id===shSel?' active':''}" onclick="trkSelect(${i.id})" aria-label="Load ${k+1}">${k+1}</button>`).join('')}</div>`:''}<button class="addload" style="min-height:36px;border-radius:10px;font:inherit;font-weight:700;padding:0 14px;border:1px solid var(--accent);color:var(--accent);background:transparent" onclick="trkAddLoad()">+ Load</button></div>`;
+    let lastLeave=shift.yardOut||'';
+    if(x){
+      const prev=at>0?shift.items[at-1]:null;if(prev)lastLeave=prev.dr.dep||prev.pu.dep||lastLeave;
+      h+=`<div class="job trkload"><div class="job-head"><span class="job-tag">LOAD ${at+1}</span><span class="job-sub">${tcEsc([x.pu.name,x.dr.name].some(Boolean)?(x.pu.name||'?')+' → '+(x.dr.name||'?'):'')}</span><button class="del-btn" onclick="if(confirm('Delete this load?'))trkDelLoad(${x.id})" aria-label="Delete load">✕</button></div>
+        <div class="sf"><label class="fl">Ticket # (from the book)</label><input class="loc-input" type="text" maxlength="20" value="${tcEsc(x.wt)}" aria-label="Ticket number" oninput="shItemSet(${x.id},'wt',this.value)"></div>
+        ${trkGap('driving',(lastLeave&&x.pu.arr)?trkDiff(lastLeave,x.pu.arr):null)}
+        ${trkStopHtml(x,'pu')}
+        ${trkGap('driving',(x.pu.dep&&x.dr.arr)?trkDiff(x.pu.dep,x.dr.arr):null)}
+        ${trkStopHtml(x,'dr')}
+        <div class="sf"><button class="sbtn" onclick="trkAddLoad()">＋ Add a load</button></div></div>`;
+      lastLeave=shift.items[shift.items.length-1].dr.dep||lastLeave;
+    }else h+='<div class="empty-note">Tap <b>+ Load</b> to add the first pickup and drop-off.</div>';
+    const lastLoad=shift.items[shift.items.length-1];
+    h+=trkGap('driving back',(lastLoad&&lastLoad.dr.dep&&shift.yardIn)?trkDiff(lastLoad.dr.dep,shift.yardIn):null);
+    h+=trkTimeField('Arrived at yard',shift.yardIn,'shift',null,'yardIn');
+    h+=trkGap('at yard',(shift.yardIn&&shift.tEnd)?trkDiff(shift.yardIn,shift.tEnd):null);
+    h+=trkTimeField('Off duty',shift.tEnd,'shift',null,'tEnd');
+    // keep a text box the driver is typing in focused (a time stamp elsewhere re-draws the list)
+    const ae=document.activeElement;if(ae&&el.contains(ae)&&/INPUT/.test(ae.tagName)&&ae.type!=='time')return;
     el.innerHTML=h;trkHeader();
   }
   function trkClear(){shClear();trkRender();}
